@@ -1,21 +1,23 @@
 # /// script
 # requires-python = ">=3.10"
-# dependencies = ["pillow>=10"]
+# dependencies = ["pillow>=10", "skia-pathops>=0.9", "svgelements>=1.9.6", "numpy>=2", "shapely>=2.1"]
 # ///
 """Compare an unchanged Simple Icons candidate with an isolated source mark."""
 
 import argparse
 import io
+import json
 import math
 import subprocess
 import tempfile
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-from PIL import Image, ImageChops, ImageOps, ImageStat
+import pathops
+from PIL import Image, ImageChops, ImageOps
+from svg_metrics import FLATNESS, INKSCAPE, STEP, areas, contours, drawing
 
 SVG = "http://www.w3.org/2000/svg"
-INKSCAPE = "http://www.inkscape.org/namespaces/inkscape"
 SODIPODI = "http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
 ET.register_namespace("inkscape", INKSCAPE)
 SCALE = 100  # Samples per SVG unit
@@ -165,42 +167,83 @@ def silhouette(group):
 def difference(candidate, source, output):
     common = ImageChops.darker(candidate, source)
     result = ImageOps.colorize(common, "white", "#d4d8df")
-    for a, b, color, label in [
-        (candidate, source, "#e52b3d", "Candidate only"),
-        (source, candidate, "#0065dc", "Source only"),
-    ]:
-        delta = ImageChops.subtract(a, b)
-        result.paste(color, (0, 0, *result.size), delta)
-        area = ImageStat.Stat(delta).sum[0] / (255 * SCALE**2)
-        print(f"{label} ({color}): {area:.5f} square units")
+    for a, b, color in [(candidate, source, "#e52b3d"), (source, candidate, "#0065dc")]:
+        result.paste(color, (0, 0, *result.size), ImageChops.subtract(a, b))
     result.save(output)
+
+
+def fit(bounds):
+    x, y, w, h = bounds
+    scale = 24 / max(w, h)
+    return f"translate(12 12) scale({scale}) translate({-x - w / 2} {-y - h / 2})"
+
+
+def compare(folder, candidate, reference, *, heatmap):
+    path = drawing(document(candidate))
+    area = areas(path, reference, folder / "diff.svg")
+    deviation = contours(path, reference, folder / "deviation.svg" if heatmap else None)
+    print(f"\n{folder}")
+    print(
+        f"Extra {area['extra']:.6f}, missing {area['missing']:.6f}, total {area['total']:.6f} px²"
+    )
+    print(f"Diff {area['diff_ratio']:.6%}, IoU {area['iou']:.6%}")
+    print(
+        f"Deviation (px): mean {deviation['mean']:.6f}, P95 {deviation['p95']:.6f}, "
+        f"max {deviation['max']:.6f} on {deviation['boundary']} at "
+        f"({deviation['at'][0]:.6f}, {deviation['at'][1]:.6f})"
+    )
+    return {"area": area, "deviation": deviation}
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("candidate", type=Path)
     parser.add_argument("source", type=Path)
+    parser.add_argument(
+        "--heatmap", action="store_true", help="Also render deviation.svg in both views"
+    )
     args = parser.parse_args()
     candidate = layer(args.candidate, "Candidate", "#000000", candidate=True)
     source = layer(args.source, "Source", "#aaaaaa")
-    x, y, w, h = bounds(candidate)
+    original = bounds(candidate)
+    x, y, w, h = original
     print(f"Candidate: {w} × {h}, center ({x + w / 2:g}, {y + h / 2:g}), origin ({x}, {y})")
     if min(x, y) < -0.001 or max(x + w, y + h) > 24.001:
         print("Warning: candidate extends beyond the page. The PNG only compares visible pixels.")
-    x, y, w, h = bounds(source)
-    scale = 24 / max(w, h)
-    source.set("transform", f"translate(12 12) scale({scale}) translate({-x - w / 2} {-y - h / 2})")
-    print(f"Fitted source: {w * scale:g} × {h * scale:g}, center (12, 12)")
-
+    source_bounds = bounds(source)
+    source.set("transform", fit(source_bounds))
+    w, h = source_bounds[2:]
+    print(f"Fitted source: {24 * w / max(w, h):g} × {24 * h / max(w, h):g}, center (12, 12)")
     folder = Path(tempfile.mkdtemp(prefix=f"{args.candidate.stem}-review-"))
     (folder / "overlay.svg").write_bytes(document(candidate, source))
-    print(folder / "overlay.svg")
     difference(silhouette(candidate), silhouette(source), folder / "diff.png")
-    print(folder / "diff.png")
+    print(f"Review files: {folder}")
+    reference = drawing(document(source))
+    report = {
+        "candidate_bounds": original,
+        "source_bounds": source_bounds,
+        "sample_step": STEP,
+        "flatness": FLATNESS,
+    }
+    report["original"] = compare(folder, candidate, reference, heatmap=args.heatmap)
+    candidate.set("transform", fit(original))
+    aligned = folder / "aligned"
+    aligned.mkdir()
+    (aligned / "overlay.svg").write_bytes(document(candidate, source))
+    report["aligned"] = compare(aligned, candidate, reference, heatmap=args.heatmap)
+    (folder / "report.json").write_text(json.dumps(report, indent=2, allow_nan=False) + "\n")
 
 
 if __name__ == "__main__":
     try:
         main()
-    except (ET.ParseError, ValueError, OSError, subprocess.SubprocessError) as error:
+    except (
+        ET.ParseError,
+        pathops.PathOpsError,
+        KeyError,
+        TypeError,
+        ValueError,
+        OSError,
+        subprocess.SubprocessError,
+    ) as error:
         raise SystemExit(f"Cannot compare: {error}") from error

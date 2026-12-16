@@ -23,18 +23,22 @@ The script reads changed icons and `data/simple-icons.json` at the printed head 
 
 ## Compare the shapes
 
-Use Inkscape on PATH and `uv` (or Python 3.10+ with Pillow). Pass the candidate first:
+Use Inkscape on PATH and `uv`, which resolves the Python dependencies declared in the script. Pass the candidate first:
 
 ```sh
 uv run scripts/compare.py /path/to/candidate.svg /path/to/source.svg
 ```
 
-The script measures the drawing bounds, fits **only the source** proportionally to 24 units and centers it at (12, 12). It prints the candidate's actual bounds and the paths of two files in a new temporary directory.
+The script fits the source proportionally to 24 units and centers it at (12, 12). The main directory preserves the submitted geometry. The `aligned/` directory repeats the comparison after applying the same fitting procedure to a copy of the candidate. This isolates residual shape changes without stretching either axis. Use the original for size and centering findings.
 
-- Inspect `diff.png` at full resolution. Red is extra candidate coverage, blue is missing coverage and gray is overlap. Divide pixel coordinates by 100 to locate features in the 24 × 24 viewBox. Check bounds separately for overflow beyond the page.
-- Use `overlay.svg` to confirm suspect edges. The gray source layer sits above the black candidate. Toggle layers in Inkscape or use Outline display mode at high zoom to check contours, joins and cutouts.
+- Start with `overlay.svg` and `diff.svg` in Inkscape. The overlay places the gray source above the black candidate. Toggle layers or switch to Outline display mode to check joins and cutouts.
+- Inspect the filled differences directly in `diff.svg`. Red shows extra candidate area and blue shows missing area. Hide the gray Overlap layer to see only the differences. Compare with `aligned/diff.svg` to isolate shape changes. The difference rate is (extra + missing) / union, equivalent to 1 − IoU. Skia measures filled paths in square viewBox units, including off-page geometry.
+- Read `report.json` for both sets of metrics. Ratios are fractions in JSON and percentages in terminal output. Distances are sampled in both directions from each boundary to the nearest segment on the other. Mean and P95 are weighted by contour length. The maximum estimates the symmetric Hausdorff distance. Samples are at most 0.002 px apart on flattened contours, so confirm fine differences against the original curves.
+- Cross-check unexpected results with the original `diff.png`, a separate Inkscape rendering at 100 pixels per unit clipped to the page. If vector analysis fails, use the available overlay and PNG, explain the limitation and omit unverified metrics.
 
-Check the source alignment before attributing a difference to the PR. Look for systematic shifts, distorted proportions, altered corners, missing holes and stray segments. Confirm small discrepancies with path coordinates or the vector overlay. Antialiasing, rounding and intentional monochrome gaps can produce colored edges. The reported areas are approximate and have no automatic pass threshold.
+Only add `--heatmap` if the user asks for a contour heatmap. It writes `deviation.svg` in both directories. The same measurements are available in the default report.
+
+Check source alignment, intentional gaps and required cutouts before attributing differences to the PR. A large drop after fitting suggests placement or scale matters. A small area can still hide a missing hole or spike. Arc conversion and floating-point path operations introduce some error. Use the measurements to guide inspection without an automatic pass threshold.
 
 ## Check the submission and report
 
@@ -42,7 +46,7 @@ Check the PR's lint result or run `npm run svglint:base -- icons/<slug>.svg` in 
 
 If reproducing an optimization problem, keep the reference unoptimized. Run the project's SVGO on a separate copy and compare again. For curve drift, try higher precision or a node at the curve extremum, then recheck size and centering.
 
-Lead with actionable discrepancies and their locations, or say which checks found no issue. Identify the reviewed revision and source, link both local artifacts, and separate intentional adaptations from defects and unresolved questions. If asked for a GitHub review, draft concise feedback supported by the comparison. A visual match alone does not establish permission to redistribute a logo.
+Lead with actionable discrepancies and their locations, or say which checks found no issue. Identify the reviewed revision and source. Compare the original and aligned difference rates and maximum deviations, and point to the most useful local files. Separate intentional adaptations from defects and unresolved questions. If asked for a GitHub review, draft concise feedback supported by the comparison. A visual match alone does not establish permission to redistribute a logo.
 
 [faq]: https://github.com/simple-icons/simple-icons/discussions/9351
 [guide]: https://github.com/simple-icons/simple-icons/blob/develop/CONTRIBUTING.md#adding-or-updating-an-icon
