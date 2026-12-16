@@ -1,6 +1,6 @@
 ---
 name: simple-icons-icon-review
-description: Review a Simple Icons pull request or local icon SVG against its official source. Use for visual fidelity, path differences, sizing, centering, and preparing Inkscape overlays for maintainers.
+description: Review a Simple Icons PR or local SVG for visual fidelity, sizing and centering. Verify source URLs and brand colors in data/simple-icons.json and prepare Inkscape overlays.
 ---
 
 # Review a Simple Icons SVG
@@ -17,9 +17,16 @@ python3 scripts/fetch.py 15222
 
 The script reads changed icons and `data/simple-icons.json` at the printed head SHA without checking out the branch. It prints local paths and metadata for each icon and uses curl to download commit-pinned GitHub SVG sources. For local files, skip fetching. Compare each candidate separately.
 
-1. Verify the exact mark against the brand's official asset or guidelines. If the source is a page, locate the download, inline SVG or header asset. Save a local copy and record the URL and variant. For an update, the old Simple Icons SVG can explain a change but cannot establish fidelity to the brand.
+1. Verify the exact mark against the brand's official asset or guidelines. If the source is a page, locate the download, inline SVG or header asset. For a generic homepage, also look for the same mark in the brand's official repositories. Save a local copy and record the URL and variant. For an update, the old Simple Icons SVG can explain a change but cannot establish fidelity to the brand.
 2. Inspect the original before recoloring. Prefer an official monochrome version. Isolate the mark from text, padding shapes and unrelated elements in a working copy. Preserve intentional holes, proportions and required trademark symbols. White shapes on colored backgrounds may need Boolean subtraction to become holes. Document deliberate gaps used to separate colors.
 3. If the source relies on CSS, masks, clips, clones, transparent paint or other effects, resolve them into plain vector geometry and verify the result against the original. The helper recolors fills and strokes, including gradients. It cannot infer negative space or reconstruct missing styles. For a raster-only reference, compare visually at the same scale and state the precision limit. If no reliable source is available, report what could be checked and which asset is missing.
+
+## Review `data/simple-icons.json`
+
+Check the entry at the reviewed revision for every changed icon, even when the JSON diff omits the field or the entire file. For a local SVG, use the matching checkout's entry if available. Flag missing entries in a checkout and state when metadata is unavailable for a standalone SVG. Check `title` against the brand's spelling and SVG title, and verify the filename and any explicit `slug`.
+
+- **`source`** Follow the [source guidelines][source]. If the brand's official GitHub repository contains the same variant, verify the file at the upstream commit's full 40-character SHA. Recommend replacing a generic homepage or branch URL with the verified file permalink (`https://github.com/<owner>/<repo>/blob/<sha>/<path>`). Treat the change as optional when the existing page is valid. Keep a branding page when it supplies the artwork. For a website-only source, link to a page displaying the mark.
+- **`hex`** Check the official primary color independently of the artwork URL. Inspect the original before recoloring, since the comparison output loses the brand colors. Follow the [color guidelines][color] for a primary gradient's calculated midpoint. If no primary color is specified, explain the choice of primary web color or dominant logo color. Use six uppercase hex digits without `#`. If the color comes from elsewhere, cite that evidence and check that the PR description credits it. Flag conflicting evidence instead of guessing a correction.
 
 ## Compare the shapes
 
@@ -42,13 +49,16 @@ Check source alignment, intentional gaps and required cutouts before attributing
 
 ## Check the submission and report
 
-Check the PR's lint result or run `npm run svglint:base -- icons/<slug>.svg` in a trusted Simple Icons checkout with matching metadata and installed dependencies. Use the [upstream rules][lint] for exact tolerances. Check the single minified path, role, title, namespace, viewBox, slug and metadata. Verify the proposed hex against the official primary color. If the primary color is a gradient, check its midpoint per the [color guidelines][color].
+Check the PR's lint result or run `npm run svglint:base -- icons/<slug>.svg` in a trusted Simple Icons checkout with matching metadata and installed dependencies. Use the [upstream rules][lint] for exact tolerances. Check the single minified path, role, title, namespace and viewBox.
 
 If reproducing an optimization problem, keep the reference unoptimized. Run the project's SVGO on a separate copy and compare again. For curve drift, try higher precision or a node at the curve extremum, then recheck size and centering.
 
-Lead with actionable discrepancies and their locations, or say which checks found no issue. Identify the reviewed revision and source. Compare the original and aligned difference rates and maximum deviations, and point to the most useful local files. Separate intentional adaptations from defects and unresolved questions. If asked for a GitHub review, draft concise feedback supported by the comparison. A visual match alone does not establish permission to redistribute a logo.
+Lead with actionable discrepancies and their locations, or say which checks found no issue. Identify the reviewed revision and source. Report `source` and `hex` separately even when the geometry matches. For each suggested JSON change, give the current value, exact replacement and supporting evidence. Include these suggestions in any requested GitHub review draft.
+
+Compare the original and aligned difference rates and maximum deviations, and point to the most useful local files. Separate intentional adaptations from defects and unresolved questions. A visual match alone does not establish permission to redistribute a logo.
 
 [faq]: https://github.com/simple-icons/simple-icons/discussions/9351
 [guide]: https://github.com/simple-icons/simple-icons/blob/develop/CONTRIBUTING.md#adding-or-updating-an-icon
+[source]: https://github.com/simple-icons/simple-icons/blob/develop/CONTRIBUTING.md#source-guidelines
 [color]: https://github.com/simple-icons/simple-icons/blob/develop/CONTRIBUTING.md#color-guidelines
 [lint]: https://github.com/simple-icons/simple-icons/blob/develop/svglint.config.mjs
