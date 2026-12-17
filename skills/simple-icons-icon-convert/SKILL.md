@@ -1,0 +1,34 @@
+---
+name: simple-icons-icon-convert
+description: Convert an existing brand SVG into a single-path Simple Icons SVG with Singlepath. Use when preparing a new or replacement icon, choosing a monochrome treatment and checking the resulting file against Simple Icons rules.
+---
+
+# Convert an SVG for Simple Icons
+
+## Identify the mark and filename
+
+Work on a copy of the supplied SVG. Keep its source URL when available. Follow the target checkout's [contribution guide][guide] for the standalone mark and trademark symbols. Prefer an official monochrome variant. Isolate the intended symbol from unrelated lettering or background artwork while preserving any definitions it needs. If several marks are plausible, resolve the choice before exporting.
+
+Use the exact brand title. For an update, check the matching entry in `data/simple-icons.json` and honor any explicit `slug`. Without a slug, run `npm run get-filename -- "Brand Name"` from the Simple Icons checkout or follow the [filename rules][filename]. Check for collisions before replacing an icon. Keep drafts outside `icons/`. Write to `icons/<slug>.svg` only for a requested repository change.
+
+## Convert with Singlepath
+
+Use `$singlepath` for inspection, conversion and validation. Load its `SKILL.md` from the installed skill or a local Singlepath checkout and follow its [Simple Icons notes][notes]. Resolve its scripts and references relative to that file. If neither is available, follow the [upstream skill][singlepath] using `npx singlepath` with Node.js 22.18 or later. Use absolute paths for the artwork and fresh outputs.
+
+- Inspect the source first. Override Singlepath's generic examples with `--profile simple-icons` for `candidates`, `convert` and `validate`. Pass the unescaped brand name with `--title` for candidates and conversion. Include `--preview` when converting.
+- For multiple paints without a specified treatment, compare Singlepath's drafts at icon size. Union can hide a symbol even when the alpha difference is zero. Check whether a cutout should form a hole or whether both shapes need to remain visible. For gaps, start at 0.5 units on the 24-unit canvas. Show the alternatives if the choice remains ambiguous. Carry the selected paints or gap settings through to export.
+- If effects or missing geometry prevent faithful conversion, identify the affected detail and obtain an expanded vector source. Follow the [AI usage policy][ai] and avoid generating or tracing replacement brand artwork.
+
+## Verify the saved SVG
+
+1. Validate the final file with Singlepath. Check the decoded brand title and single-line markup with one unstyled path. Confirm that the artwork keeps its proportions, is centered at (12, 12), touches two opposite sides and stays inside the 24 × 24 canvas. Investigate clipping warnings even on a passing result.
+2. Compare the preview with the original mark at 24 px and enlarged. Check holes, thin strokes, disconnected pieces and intentional gaps. Repeat the checks after any cleanup.
+3. From a configured Simple Icons checkout, run `npm run svglint:base -- /absolute/path/to/icon.svg` on the actual output. If the title is missing from the data file, report that separately from path errors. Leave metadata unchanged for SVG-only requests.
+
+Return the SVG and preview paths, explain any deliberate changes and report visual findings, Singlepath validation and repository lint separately. Identify skipped checks. For a contribution, flag the need for human approval before submission and AI disclosure in the PR.
+
+[guide]: https://github.com/simple-icons/simple-icons/blob/develop/CONTRIBUTING.md#adding-or-updating-an-icon
+[filename]: https://github.com/simple-icons/simple-icons/blob/develop/CONTRIBUTING.md#6-name-the-icon
+[singlepath]: https://github.com/LitoMore/singlepath/blob/main/SKILL.md
+[notes]: https://github.com/LitoMore/singlepath/blob/main/references/simple-icons.md
+[ai]: https://github.com/simple-icons/simple-icons/blob/develop/CONTRIBUTING.md#ai-usage-policy
