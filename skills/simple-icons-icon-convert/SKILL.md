@@ -5,6 +5,16 @@ description: Convert an existing brand SVG into a single-path Simple Icons SVG w
 
 # Convert an SVG for Simple Icons
 
+## Prerequisites
+
+Use [Singlepath][singlepath] with Node.js 22.18 or later for SVG inspection, conversion, optimization and validation.
+
+1. If `$singlepath` is installed, read its `SKILL.md`. Otherwise, use the `SKILL.md` in a local Singlepath checkout if available.
+2. For a local copy, resolve scripts and references relative to that file. Follow its setup instructions if the runtime dependencies are missing.
+3. Without a local copy, read the [Singlepath skill instructions][singlepath] and run its commands with `npx singlepath` in place of `node scripts/singlepath.ts`.
+
+Follow Singlepath's [Simple Icons notes][notes]. Use absolute paths for the artwork and fresh outputs.
+
 ## Identify the mark and filename
 
 Work on a copy of the supplied SVG. Keep its source URL when available. Follow the target checkout's [contribution guide][guide] for the standalone mark and trademark symbols. Prefer an official monochrome variant. Isolate the intended symbol from unrelated lettering or background artwork while preserving any definitions it needs. If several marks are plausible, resolve the choice before exporting.
@@ -12,8 +22,6 @@ Work on a copy of the supplied SVG. Keep its source URL when available. Follow t
 Use the exact brand title. For an update, check the matching entry in `data/simple-icons.json` and honor any explicit `slug`. Without a slug, run `npm run get-filename -- "Brand Name"` from the Simple Icons checkout or follow the [filename rules][filename]. Check for collisions before replacing an icon. Keep drafts outside `icons/`. Write to `icons/<slug>.svg` only for a requested repository change.
 
 ## Convert with Singlepath
-
-Use `$singlepath` for inspection, conversion and validation. Load its `SKILL.md` from the installed skill or a local Singlepath checkout and follow its [Simple Icons notes][notes]. Resolve its scripts and references relative to that file. If neither is available, follow the [upstream skill][singlepath] using `npx singlepath` with Node.js 22.18 or later. Use absolute paths for the artwork and fresh outputs.
 
 - Inspect the source first. Override Singlepath's generic examples with `--profile simple-icons` for `candidates`, `convert` and `validate`. Pass the unescaped brand name with `--title` for candidates and conversion. Include `--preview` when converting.
 - For multiple paints without a specified treatment, compare Singlepath's drafts at icon size. Union can hide a symbol even when the alpha difference is zero. Check whether a cutout should form a hole or whether both shapes need to remain visible. For gaps, start at 0.5 units on the 24-unit canvas. Show the alternatives if the choice remains ambiguous. Carry the selected paints or gap settings through to export.
