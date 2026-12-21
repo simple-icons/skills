@@ -7,7 +7,7 @@ description: Convert an existing brand SVG into a single-path Simple Icons SVG w
 
 ## Prerequisites
 
-Use [Singlepath][singlepath] with Node.js 22.18 or later for SVG inspection, conversion, optimization and validation.
+Use [Singlepath][singlepath] for SVG inspection, conversion, optimization and validation. Follow its Node.js setup instructions.
 
 1. If `$singlepath` is installed, read its `SKILL.md`. Otherwise, use the `SKILL.md` in a local Singlepath checkout if available.
 2. For a local copy, resolve scripts and references relative to that file. Follow its setup instructions if the runtime dependencies are missing.
@@ -23,11 +23,21 @@ Use the exact brand title. For an update, check the matching entry in `data/simp
 
 ## Convert with Singlepath
 
-- Inspect the source first. Override Singlepath's generic examples with `--profile simple-icons` for `candidates`, `convert` and `validate`. Pass the unescaped brand name with `--title` for candidates and conversion. Include `--preview` when converting.
-- For duotone artwork, check `colors` and `translucent` in the inspection report. Treat different opacity levels of the same color as separate paints. Check whether a faint layer completes the outline before removing it.
-- If `inspect` exits with code 2 solely because it found multiple paints, apply the requested treatment or run `candidates` to compare drafts at icon size. Check whether a cutout should form a hole or whether both shapes need to remain visible. Show the alternatives if the choice remains ambiguous.
-- For Cutout, pass each selected key from `colors` in a separate quoted `--color` argument, for example `--strategy cutout --color 'currentColor@0.2'`. For Gap, start at 0.5 units on the 24-unit canvas and carry both `--gap` and `--gap-mode` through to export.
-- If effects or missing geometry prevent faithful conversion, identify the affected detail and obtain an expanded vector source. Follow the [AI usage policy][ai] and avoid generating or tracing replacement brand artwork.
+Run `inspect` first. Check `colors` and `translucent` for different opacity levels of the same paint. If inspection exits 2 solely because it found multiple paints, continue with `convert`. Honor the user's requested treatment. Otherwise omit `--strategy` to let Auto select one.
+
+Use `--profile simple-icons` for `convert`, `candidates` and `validate`. Supply the exact unescaped brand name with `--title` for conversion and candidates. With `convert`, use `-o` and `--preview` to save the SVG and comparison PNG. Read the JSON report from stdout.
+
+Report the selected `strategy` and any Cutout `color` or Gap `gapMode` and `gap`. For Auto, include `auto.reason` and `auto.confidence`. Flag low confidence even on exit 0.
+
+### Compare or override the selection
+
+If the user wants alternatives or a distinctive detail is at risk, run `candidates` with `-o` pointing to a new directory. Compare `comparison.png` at 24 px and enlarged. Check `report.json` for skipped strategies and show alternatives if the choice remains ambiguous.
+
+- **Union** keeps the silhouette. Check whether merging the paints hides an interior mark.
+- **Cutout** removes selected paints. Check whether a faint layer completes the outline. Repeat `--color` for each exact paint key, for example `--strategy cutout --color 'currentColor@0.2'`.
+- **Gap** separates visible shapes. Auto compares both placements at a default width of 0.5 units. To reproduce a choice, pass both settings, for example `--strategy gap --gap 0.5 --gap-mode layered`. Layered preserves the foreground. Centered shares the gap between adjacent shapes.
+
+If effects or missing geometry prevent faithful conversion, identify the affected detail and obtain an expanded vector source. Follow the [AI usage policy][ai] and avoid generating or tracing replacement brand artwork.
 
 ## Simplify the path
 
