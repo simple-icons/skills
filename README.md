@@ -4,9 +4,9 @@ Agent skills for contributing to and maintaining Simple Icons.
 
 ## Skills
 
-- [`simple-icons-icon-convert`](skills/simple-icons-icon-convert/SKILL.md) uses [Singlepath](https://github.com/LitoMore/singlepath) to convert a source SVG into a monochrome Simple Icons SVG, check the filename and compare the result with the original.
-- [`simple-icons-icon-review`](skills/simple-icons-icon-review/SKILL.md) compares a PR or local SVG with the original brand mark and checks source URLs and brand colors in `data/simple-icons.json`. It assesses whether paths can use fewer nodes, measures area and contour differences before and after alignment, and generates layered Inkscape overlays and color-coded SVG differences.
-- [`simple-icons-tos-review`](skills/simple-icons-tos-review/SKILL.md) reviews brand terms, trademark guidelines, and logo licenses for icon requests and recommends a permissions status.
+- [simple-icons-icon-convert](skills/simple-icons-icon-convert/SKILL.md) — Convert a source SVG into a monochrome Simple Icons SVG using [Singlepath](https://github.com/LitoMore/singlepath).
+- [simple-icons-icon-review](skills/simple-icons-icon-review/SKILL.md) — Review an icon for visual fidelity, path complexity and metadata accuracy.
+- [simple-icons-tos-review](skills/simple-icons-tos-review/SKILL.md) — Review brand terms, trademark guidelines and logo licenses.
 
 ## References
 
