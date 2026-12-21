@@ -178,8 +178,7 @@ def fit(bounds):
     return f"translate(12 12) scale({scale}) translate({-x - w / 2} {-y - h / 2})"
 
 
-def compare(folder, candidate, reference, *, heatmap):
-    path = drawing(document(candidate))
+def compare(folder, path, reference, *, heatmap):
     area = areas(path, reference, folder / "diff.svg")
     deviation = contours(path, reference, folder / "deviation.svg" if heatmap else None)
     print(f"\n{folder}")
@@ -218,19 +217,28 @@ def main():
     (folder / "overlay.svg").write_bytes(document(candidate, source))
     difference(silhouette(candidate), silhouette(source), folder / "diff.png")
     print(f"Review files: {folder}")
-    reference = drawing(document(source))
+    reference, source_points = drawing(document(source))
+    path, candidate_points = drawing(document(candidate))
+    points = {"candidate": candidate_points, "source": source_points}
+    for name, counts in points.items():
+        print(
+            f"{name.title()}: {counts['anchors']} anchors, "
+            f"{counts['bezier_controls']} Bézier controls"
+        )
     report = {
         "candidate_bounds": original,
         "source_bounds": source_bounds,
+        "points": points,
         "sample_step": STEP,
         "flatness": FLATNESS,
     }
-    report["original"] = compare(folder, candidate, reference, heatmap=args.heatmap)
+    report["original"] = compare(folder, path, reference, heatmap=args.heatmap)
     candidate.set("transform", fit(original))
     aligned = folder / "aligned"
     aligned.mkdir()
     (aligned / "overlay.svg").write_bytes(document(candidate, source))
-    report["aligned"] = compare(aligned, candidate, reference, heatmap=args.heatmap)
+    aligned_path, _ = drawing(document(candidate))
+    report["aligned"] = compare(aligned, aligned_path, reference, heatmap=args.heatmap)
     (folder / "report.json").write_text(json.dumps(report, indent=2, allow_nan=False) + "\n")
 
 

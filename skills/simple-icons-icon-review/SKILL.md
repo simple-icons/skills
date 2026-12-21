@@ -1,6 +1,6 @@
 ---
 name: simple-icons-icon-review
-description: Review a Simple Icons PR or local SVG for visual fidelity, sizing and centering. Verify source URLs and brand colors in data/simple-icons.json and prepare Inkscape overlays.
+description: Review a Simple Icons PR or local SVG for visual fidelity, path complexity, sizing and centering. Verify source URLs and brand colors in data/simple-icons.json and prepare Inkscape overlays.
 ---
 
 # Review a Simple Icons SVG
@@ -47,6 +47,16 @@ Only add `--heatmap` if the user asks for a contour heatmap. It writes `deviatio
 
 Check source alignment, intentional gaps and required cutouts before attributing differences to the PR. A large drop after fitting suggests placement or scale matters. A small area can still hide a missing hole or spike. Arc conversion and floating-point path operations introduce some error. Use the measurements to guide inspection without an automatic pass threshold.
 
+## Assess path complexity
+
+Follow the [icon quality guidelines][quality] (`../../references/icon-quality.md` in a full checkout). Judge whether each contour needs its nodes, even when the difference rate is zero. Prefer the simplest faithful path without imposing a fixed point limit.
+
+Read `points` in `report.json` for candidate and source. The script counts anchors and Bézier control points separately, including implied handles on smooth curves. It converts basic shapes to paths before counting, then approximates arcs, expands strokes and merges fills for comparison. A stroked source and its outlined equivalent can have very different counts.
+
+1. Use Inkscape's Node tool to locate redundant collinear nodes or dense runs along smooth curves. If the source shares the problem, check for a cleaner official vector of the same variant.
+2. Test a simpler fit on a copy. Rerun `compare.py` against the unchanged reference. Compare point counts, difference rates and maximum deviations. Inspect the edited region in both difference overlays and at 24 px. Recheck size and centering.
+3. Recommend simplification when the reduction is worthwhile and any added deviation is negligible for that feature. Give the location, proposed edit and measured trade-off. Explain which details require extra nodes when a fit distorts the mark. Label untested suggestions as tentative.
+
 ## Check the submission and report
 
 Check the PR's lint result or run `npm run svglint:base -- icons/<slug>.svg` in a trusted Simple Icons checkout with matching metadata and installed dependencies. Use the [upstream rules][lint] for exact tolerances. Check the single minified path, role, title, namespace and viewBox.
@@ -55,10 +65,11 @@ If reproducing an optimization problem, keep the reference unoptimized. Run the 
 
 Lead with actionable discrepancies and their locations, or say which checks found no issue. Identify the reviewed revision and source. Report `source` and `hex` separately even when the geometry matches. For each suggested JSON change, give the current value, exact replacement and supporting evidence. Include these suggestions in any requested GitHub review draft.
 
-Compare the original and aligned difference rates and maximum deviations, and point to the most useful local files. Separate intentional adaptations from defects and unresolved questions. A visual match alone does not establish permission to redistribute a logo.
+Report the point counts and whether the contour detail justifies them. Compare the original and aligned difference rates and maximum deviations, and point to the most useful local files. Separate intentional adaptations from defects and unresolved questions. A visual match alone does not establish permission to redistribute a logo.
 
 [faq]: https://github.com/simple-icons/simple-icons/discussions/9351
 [guide]: https://github.com/simple-icons/simple-icons/blob/develop/CONTRIBUTING.md#adding-or-updating-an-icon
+[quality]: https://github.com/simple-icons/skills/blob/main/references/icon-quality.md
 [source]: https://github.com/simple-icons/simple-icons/blob/develop/CONTRIBUTING.md#source-guidelines
 [color]: https://github.com/simple-icons/simple-icons/blob/develop/CONTRIBUTING.md#color-guidelines
 [lint]: https://github.com/simple-icons/simple-icons/blob/develop/svglint.config.mjs

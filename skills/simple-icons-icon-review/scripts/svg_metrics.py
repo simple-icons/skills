@@ -16,9 +16,29 @@ STEP = 0.002
 FLATNESS = 0.00001
 
 
+def point_counts(geometry):
+    """Count on-curve nodes and Bézier controls, including reflected handles."""
+    anchors = controls = 0
+    previous = None
+    for segment in geometry:
+        if isinstance(segment, svg.Close):
+            # A final segment may already have returned to the starting node.
+            if not isinstance(previous, (svg.Move, svg.Close)) and segment.start == segment.end:
+                anchors -= 1
+        else:
+            anchors += 1
+            if isinstance(segment, svg.CubicBezier):
+                controls += 2
+            elif isinstance(segment, svg.QuadraticBezier):
+                controls += 1
+        previous = segment
+    return anchors, controls
+
+
 def drawing(document):
     """Resolve individual fills before union so overlapping objects cannot cancel."""
     paths = []
+    anchors = controls = 0
     for shape in svg.SVG.parse(io.BytesIO(document), reify=False, on_error="raise").elements():
         if not isinstance(shape, svg.Shape) or shape.values.get("visibility") == "hidden":
             continue
@@ -27,7 +47,14 @@ def drawing(document):
             float(attrs.get(key, 1)) != 1 for key in ("opacity", "fill-opacity", "stroke-opacity")
         ):
             raise ValueError("Resolve transparency before comparing filled areas")
+        has_stroke = shape.stroke.value is not None and shape.stroke_width
+        if shape.fill.value is None and not has_stroke:
+            continue
         geometry = svg.Path(shape)
+        # Arc approximation, stroke expansion and union all change the node count.
+        nodes, handles = point_counts(geometry)
+        anchors += nodes
+        controls += handles
         geometry.approximate_arcs_with_cubics(error=1 / 24)  # at most 15 degrees per cubic
         path = pathops.Path()
         for segment in geometry:
@@ -49,7 +76,7 @@ def drawing(document):
             if attrs.get("fill-rule") == "evenodd":
                 path.fillType = pathops.FillType.EVEN_ODD
             paths.append(path.transform(*matrix))
-        if shape.stroke.value is not None and shape.stroke_width:
+        if has_stroke:
             if attrs.get("stroke-dasharray", "none") != "none":
                 raise ValueError("Expand dashed strokes to paths first")
             cap = attrs.get("stroke-linecap", "butt").upper()
@@ -67,7 +94,7 @@ def drawing(document):
         result = pathops.op(result, path, PathOp.UNION)
     if not result.area:
         raise ValueError("Empty vector drawing")
-    return result
+    return result, {"anchors": anchors, "bezier_controls": controls}
 
 
 def path_data(path):

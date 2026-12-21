@@ -29,6 +29,12 @@ Use the exact brand title. For an update, check the matching entry in `data/simp
 - For Cutout, pass each selected key from `colors` in a separate quoted `--color` argument, for example `--strategy cutout --color 'currentColor@0.2'`. For Gap, start at 0.5 units on the 24-unit canvas and carry both `--gap` and `--gap-mode` through to export.
 - If effects or missing geometry prevent faithful conversion, identify the affected detail and obtain an expanded vector source. Follow the [AI usage policy][ai] and avoid generating or tracing replacement brand artwork.
 
+## Simplify the path
+
+Follow the [icon quality guidelines][quality] (`../../references/icon-quality.md` in a full checkout). Prefer the simplest path that preserves the mark. Judge each contour by its detail, even if the original already has many nodes.
+
+Inspect the draft for redundant straight segments and dense runs along smooth curves. If the source has the same issue, check for a cleaner official vector of the same variant. Try a line, arc or a few Bézier curves on a separate draft. Compare both drafts against the original at 24 px and enlarged. Keep the simpler fit only if any added drift is negligible and distinctive details survive. Regenerate the preview after edits.
+
 ## Verify the saved SVG
 
 1. Validate the final file with Singlepath. Check the decoded brand title and single-line markup with one unstyled path. Confirm that the artwork keeps its proportions, is centered at (12, 12), touches two opposite sides and stays inside the 24 × 24 canvas. Investigate clipping warnings even on a passing result.
@@ -41,4 +47,5 @@ Return the SVG and preview paths, explain any deliberate changes and report visu
 [filename]: https://github.com/simple-icons/simple-icons/blob/develop/CONTRIBUTING.md#6-name-the-icon
 [singlepath]: https://github.com/LitoMore/singlepath/blob/main/SKILL.md
 [notes]: https://github.com/LitoMore/singlepath/blob/main/references/simple-icons.md
+[quality]: https://github.com/simple-icons/skills/blob/main/references/icon-quality.md
 [ai]: https://github.com/simple-icons/simple-icons/blob/develop/CONTRIBUTING.md#ai-usage-policy
