@@ -11,7 +11,7 @@ Use [Singlepath][singlepath] with Node.js 22.18 or later for SVG inspection, con
 
 1. If `$singlepath` is installed, read its `SKILL.md`. Otherwise, use the `SKILL.md` in a local Singlepath checkout if available.
 2. For a local copy, resolve scripts and references relative to that file. Follow its setup instructions if the runtime dependencies are missing.
-3. Without a local copy, read the [Singlepath skill instructions][singlepath] and run its commands with `npx singlepath` in place of `node scripts/singlepath.ts`. If the npm release rejects constant opacity on a shape, fill, stroke or group, retry the original SVG with a current Singlepath checkout before requesting new artwork.
+3. Without a local copy, read the [Singlepath skill instructions][singlepath] and run its commands with `npx singlepath` in place of `node scripts/singlepath.ts`.
 
 Follow Singlepath's [Simple Icons notes][notes]. Use absolute paths for the artwork and fresh outputs.
 
@@ -25,7 +25,7 @@ Use the exact brand title. For an update, check the matching entry in `data/simp
 
 - Inspect the source first. Override Singlepath's generic examples with `--profile simple-icons` for `candidates`, `convert` and `validate`. Pass the unescaped brand name with `--title` for candidates and conversion. Include `--preview` when converting.
 - For duotone artwork, check `colors` and `translucent` in the inspection report. Treat different opacity levels of the same color as separate paints. Check whether a faint layer completes the outline before removing it.
-- For multiple paints without a specified treatment, compare Singlepath's drafts at icon size. Check whether a cutout should form a hole or whether both shapes need to remain visible. Show the alternatives if the choice remains ambiguous.
+- If `inspect` exits with code 2 solely because it found multiple paints, apply the requested treatment or run `candidates` to compare drafts at icon size. Check whether a cutout should form a hole or whether both shapes need to remain visible. Show the alternatives if the choice remains ambiguous.
 - For Cutout, pass each selected key from `colors` in a separate quoted `--color` argument, for example `--strategy cutout --color 'currentColor@0.2'`. For Gap, start at 0.5 units on the 24-unit canvas and carry both `--gap` and `--gap-mode` through to export.
 - If effects or missing geometry prevent faithful conversion, identify the affected detail and obtain an expanded vector source. Follow the [AI usage policy][ai] and avoid generating or tracing replacement brand artwork.
 
