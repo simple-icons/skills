@@ -1,6 +1,6 @@
 ---
 name: simple-icons-icon-convert
-description: Convert an existing brand SVG into a single-path Simple Icons SVG with Singlepath. Use when preparing a new or replacement icon, choosing a monochrome treatment and checking the resulting file against Simple Icons rules.
+description: Convert an existing brand SVG into a single-path Simple Icons SVG with Singlepath. Use when preparing a new or replacement icon, choosing cutouts and gaps by region or checking the result against Simple Icons rules.
 ---
 
 # Convert an SVG for Simple Icons
@@ -23,11 +23,11 @@ Use the exact brand title. For an update, check the matching entry in `data/simp
 
 ## Convert with Singlepath
 
-Run `inspect` first. Check `colors` and `translucent` for different opacity levels of the same paint. If inspection exits 2 solely because it found multiple paints, continue with `convert`. Honor the user's requested treatment. Otherwise omit `--strategy` to let Auto select one.
+Run `inspect` first. Check `colors` and `translucent` for different opacity levels of the same paint. If inspection exits 2 solely because it found multiple paints, continue with conversion. Honor the user's requested treatment. For local changes, [edit a plan](#adjust-one-region). Without a requested treatment, omit `--strategy` to let Auto choose.
 
-Use `--profile simple-icons` for `convert`, `candidates` and `validate`. Supply the exact unescaped brand name with `--title` for conversion and candidates. With `convert`, use `-o` and `--preview` to save the SVG and comparison PNG. Read the JSON report from stdout.
+Use `--profile simple-icons` and the exact unescaped brand name as `--title` for `analyze`, `convert` and `candidates`. Use the same profile for `validate`. With `convert`, use `-o` and `--preview` to save the SVG and comparison PNG. Read the JSON report from stdout.
 
-Report the selected `strategy` and any Cutout `color` or Gap `gapMode` and `gap`. For Auto, include `auto.reason` and `auto.confidence`. Flag low confidence even on exit 0.
+Report the selected `strategy` and any Cutout `color` or Gap `gapMode` and `gap`. For Mixed or an edited plan, read `regions` and describe which features stay solid, become holes or gain separation. Use each region's `gap` when present and the shared `gap` otherwise. For Auto, include `auto.reason` and `auto.confidence`. Flag low confidence even on exit 0.
 
 ### Compare or override the selection
 
@@ -36,8 +36,17 @@ If the user wants alternatives or a distinctive detail is at risk, run `candidat
 - **Union** keeps the silhouette. Check whether merging the paints hides an interior mark.
 - **Cutout** removes selected paints. Check whether a faint layer completes the outline. Repeat `--color` for each exact paint key, for example `--strategy cutout --color 'currentColor@0.2'`.
 - **Gap** separates visible shapes. Auto compares both placements at a default width of 0.5 units. To reproduce a choice, pass both settings, for example `--strategy gap --gap 0.5 --gap-mode layered`. Layered preserves the foreground. Centered shares the gap between adjacent shapes.
+- **Mixed** is available when at least two disconnected multicolor regions need different treatments or gap placements. Keep the mark together. Use `--strategy mixed --gap 0.5` for a shared width. Mixed chooses the paints and placements, so omit `--color` and `--gap-mode`. If the mark does not qualify, Auto and `candidates` omit Mixed and an explicit request exits 2.
 
 If effects or missing geometry prevent faithful conversion, identify the affected detail and obtain an expanded vector source. Follow the [AI usage policy][ai] and avoid generating or tracing replacement brand artwork.
+
+### Adjust one region
+
+Use a [conversion plan][plan] for local overrides even if Auto chose a single strategy. A global Cutout removes a paint everywhere. A local Cutout removes every occurrence within the selected connected region.
+
+1. Run `analyze` with `-o plan.json`. Find the region by its `box` in source coordinates and its `paints`.
+2. Edit only the region's `strategy` and settings. Each region takes one treatment. For `union`, keep all paints. For `cutout`, list exact local paint keys in the `color` array, removing at least one and keeping at least one. For `gap`, set `0 < gap < 24` and choose `centered` or `layered` for `gapMode`.
+3. Run `convert` with `--plan plan.json`. Omit `--strategy`, `--monochrome`, `--color`, `--gap` and `--gap-mode`. Regenerate the plan if the SVG text or profile changes, including when switching from Simple Icons Standard to Singlepath.
 
 ## Simplify the path
 
@@ -57,5 +66,6 @@ Return the SVG and preview paths, explain any deliberate changes and report visu
 [filename]: https://github.com/simple-icons/simple-icons/blob/develop/CONTRIBUTING.md#6-name-the-icon
 [singlepath]: https://github.com/LitoMore/singlepath/blob/main/SKILL.md
 [notes]: https://github.com/LitoMore/singlepath/blob/main/references/simple-icons.md
+[plan]: https://github.com/LitoMore/singlepath/blob/main/references/cli.md#edit-a-conversion-plan
 [quality]: https://github.com/simple-icons/skills/blob/main/references/icon-quality.md
 [ai]: https://github.com/simple-icons/simple-icons/blob/develop/CONTRIBUTING.md#ai-usage-policy
